@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trabzon Yayla Sürüş — 2D Harita &amp; Oba Düzenleyici</title>
+  <style>
+    :root {
+      --bg: #0f1713;
+      --panel: #16231d;
+      --border: #2a4035;
+      --text: #e8f3ec;
+      --muted: #9eb7a9;
+      --accent: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 336px 1fr;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+    .top-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .back-btn {
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .back-btn:hover { background: #15803d; }
+    h1 { font-size: 18px; line-height: 1.25; }
+    .subtitle { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .card {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h2 {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button {
+      background: #23382e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #2d473a; }
+    button.active {
+      background: rgba(34, 197, 94, 0.26);
+      border-color: #4ade80;
+      color: #ffffff;
+    }
+    button.save-btn {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+    button.save-btn:hover { background: #15803d; }
+    .tool-hint {
+      font-size: 11.5px;
+      color: #bbf7d0;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      border-radius: 7px;
+      padding: 7px 9px;
+      line-height: 1.4;
+    }
+    .controls-row { display: flex; gap: 6px; }
+    .controls-row > button { flex: 1; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 7px;
+      padding: 7px;
+    }
+    .stat .val { font-size: 14.5px; font-weight: 700; color: #fff; }
+    .stat .lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .toggles { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+    .toggles label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .sat-note {
+      font-size: 10.5px;
+      color: #fde68a;
+      margin-left: 22px;
+    }
+    .hover-box {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #d6f5e3;
+    }
+    main {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #0b120f;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas.tool-crosshair { cursor: crosshair; }
+    canvas:active { cursor: grabbing; }
+    .hud-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(15, 23, 19, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #saveStatus {
+      font-size: 11.5px;
+      color: #86efac;
+      min-height: 16px;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="top-link-row">
+      <span class="badge">HARİTA &amp; OBA DÜZENLEYİCİ</span>
+      <a href="./index.html" class="back-btn">3D Oyuna Dön</a>
+    </div>
+    <div>
+      <h1 id="regionTitle">Yükleniyor...</h1>
+      <p class="subtitle">Kefli Obası gibi eksik yerleri, evleri ve kopuk oba yollarını tek tıkla ekleyip 3D oyuna aktar.</p>
+    </div>
+
+    <div class="card">
+      <h2>Düzenleme Araçları</h2>
+      <div class="tool-grid">
+        <button id="toolPan" class="active">Gezin / Kaydır</button>
+        <button id="toolHouse">+ Ev Ekle</button>
+        <button id="toolPlace">+ Oba Adı Ekle</button>
+        <button id="toolToggleRoad">Beton ↔ Toprak</button>
+        <button id="toolDirtRoad">+ Toprak Yol Çiz</button>
+        <button id="toolConcreteRoad">+ Beton Yol Çiz</button>
+      </div>
+      <div class="tool-hint" id="toolHint">
+        Haritada gezinmek için sürükle, yakınlaştırmak için fare tekerleğini kullan.
+      </div>
+      <div class="controls-row" id="drawRoadActions" style="display:none;">
+        <button id="btnFinishRoad" class="save-btn">Yolu Bitir</button>
+        <button id="btnCancelRoad">İptal</button>
+      </div>
+      <div class="controls-row">
+        <button id="btnUndo">Son İşlemi Geri Al</button>
+        <button id="btnSaveCustom" class="save-btn">Kaydet (3D'ye Aktar)</button>
+      </div>
+      <div id="saveStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Katmanlar &amp; Uydu</h2>
+      <div class="toggles">
+        <label><input type="checkbox" id="chkSat" /> Uydu Görüntüsü Altlığı (İnternet kullanır)</label>
+        <div class="sat-note">Kapalıyken 0 KB internet harcar. Ev/oba işaretlerken açabilirsin.</div>
+        <label><input type="checkbox" id="chkElev" checked /> Yükseklik haritası</label>
+        <label><input type="checkbox" id="chkAsphalt" checked /> Beton ana yollar (sarı çizgili)</label>
+        <label><input type="checkbox" id="chkDirt" checked /> Toprak / oba yolları</label>
+        <label><input type="checkbox" id="chkBuildings" checked /> Evler (OSM + Senin eklediklerin)</label>
+      </div>
+      <div class="controls-row">
+        <button id="btnReset">Ortala</button>
+        <button id="btnErikbeli">Erikbeli</button>
+        <button id="btnKadirga">Kadırga</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Özet</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>İmleç Bilgisi</h2>
+      <div class="hover-box" id="hoverInfo">Harita üzerinde gezinin...</div>
+    </div>
+  </aside>
+
+  <main>
+    <canvas id="mapCanvas"></canvas>
+    <div class="hud-hint">Yakınlaştır: Tekerlek • Kaydır: Sağ Tık veya "Gezin" aracı</div>
+  </main>
+
+  <script type="module">
+    import { worldToLatLon, getChunkCoords, sampleElevation } from './src/shared/geo.js';
+
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let catalog, region, osm, elev;
+    let elevOffscreen = null;
+    let customData = { roadOverrides: {}, roads: [], buildings: [], places: [] };
+    let undoStack = [];
+
+    const view = { cx: 0, cz: 0, scale: 0.08 };
+    let dragging = false;
+    let dragStart = { x: 0, y: 0, cx: 0, cz: 0 };
+    let activeTool = 'pan'; // pan | house | place | toggleRoad | dirtRoad | concreteRoad
+    let draftRoadPts = [];
+
+    // İsteğe bağlı uydu kare önbelleği (sadece kullanıcı chkSat'ı açtığında yüklenir)
+    const satTiles = new Map();
+
+    const layers = {
+      sat: document.getElementById('chkSat'),
+      elev: document.getElementById('chkElev'),
+      asphalt: document.getElementById('chkAsphalt'),
+      dirt: document.getElementById('chkDirt'),
+      buildings: document.getElementById('chkBuildings'),
+    };
+
+    const toolHints = {
+      pan: 'Haritada gezinmek için sol/sağ tıkla sürükle, yakınlaştırmak için tekerleği kullan.',
+      house: 'Ev eklemek istediğin noktaya tıkla (ör. uydu görüntüsündeki evlerin üstüne). İşin bitince "Kaydet"e bas.',
+      place: 'Oba/yer adı (ör. Kefli Obası) eklemek istediğin yere tıkla. 3D hızlı ışınlanmaya da eklenir!',
+      toggleRoad: 'Beton ↔ Toprak tipini değiştirmek istediğin mevcut bir yolun üstüne tıkla.',
+      dirtRoad: 'Toprak oba yolu çizmek için noktalara sırayla tıkla (sağ tıkla kaydır), bitince "Yolu Bitir"e bas.',
+      concreteRoad: 'Beton yayla yolu çizmek için noktalara sırayla tıkla, bitince "Yolu Bitir"e bas.',
+    };
+
+    function setTool(tool) {
+      activeTool = tool;
+      draftRoadPts = [];
+      document.getElementById('drawRoadActions').style.display =
+        tool === 'dirtRoad' || tool === 'concreteRoad' ? 'flex' : 'none';
+      document.getElementById('toolHint').textContent = toolHints[tool] || '';
+      canvas.classList.toggle('tool-crosshair', tool !== 'pan');
+
+      const mapBtn = {
+        pan: 'toolPan',
+        house: 'toolHouse',
+        place: 'toolPlace',
+        toggleRoad: 'toolToggleRoad',
+        dirtRoad: 'toolDirtRoad',
+        concreteRoad: 'toolConcreteRoad',
+      };
+      for (const [k, id] of Object.entries(mapBtn)) {
+        document.getElementById(id).classList.toggle('active', k === tool);
+      }
+      render();
+    }
+
+    function latLonToTile(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const x = ((lon + 180) / 360) * n;
+      const latRad = (lat * Math.PI) / 180;
+      const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+      return { x, y };
+    }
+
+    function tileToLatLon(tx, ty, z) {
+      const n = Math.pow(2, z);
+      const lon = (tx / n) * 360 - 180;
+      const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n)));
+      const lat = (latRad * 180) / Math.PI;
+      return { lat, lon };
+    }
+
+    function drawSatelliteLayer() {
+      if (!layers.sat.checked || !osm) return;
+      // Ölçeğe göre uygun uydu zoom seviyesi (14..17)
+      let z = 14;
+      if (view.scale > 0.18) z = 15;
+      if (view.scale > 0.42) z = 16;
+      if (view.scale > 0.85) z = 17;
+
+      const [wx0, wz0] = screenToWorld(0, 0);
+      const [wx1, wz1] = screenToWorld(canvas.width, canvas.height);
+      const nw = worldToLatLon(wx0, wz0, osm.worldOrigin);
+      const se = worldToLatLon(wx1, wz1, osm.worldOrigin);
+
+      const tNW = latLonToTile(nw.lat, nw.lon, z);
+      const tSE = latLonToTile(se.lat, se.lon, z);
+
+      const minTx = Math.floor(Math.min(tNW.x, tSE.x));
+      const maxTx = Math.floor(Math.max(tNW.x, tSE.x));
+      const minTy = Math.floor(Math.min(tNW.y, tSE.y));
+      const maxTy = Math.floor(Math.max(tNW.y, tSE.y));
+
+      // Çok fazla kare indirmeyi engelle (en fazla 35 kare)
+      if ((maxTx - minTx + 1) * (maxTy - minTy + 1) > 36) return;
+
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          const key = `${z}/${ty}/${tx}`;
+          let entry = satTiles.get(key);
+          if (!entry) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            entry = { img, loaded: false };
+            satTiles.set(key, entry);
+            img.onload = () => {
+              entry.loaded = true;
+              render();
+            };
+            img.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
+          }
+          if (entry.loaded) {
+            const ll0 = tileToLatLon(tx, ty, z);
+            const ll1 = tileToLatLon(tx + 1, ty + 1, z);
+            const mPerLon = 111320 * Math.cos((osm.worldOrigin.lat * Math.PI) / 180);
+            const p0x = (ll0.lon - osm.worldOrigin.lon) * mPerLon;
+            const p0z = -(ll0.lat - osm.worldOrigin.lat) * 111320;
+            const p1x = (ll1.lon - osm.worldOrigin.lon) * mPerLon;
+            const p1z = -(ll1.lat - osm.worldOrigin.lat) * 111320;
+            const [sx0, sy0] = worldToScreen(p0x, p0z);
+            const [sx1, sy1] = worldToScreen(p1x, p1z);
+            ctx.drawImage(entry.img, sx0, sy0, sx1 - sx0 + 0.6, sy1 - sy0 + 0.6);
+          }
+        }
+      }
+    }
+
+    function elevColor(t) {
+      const stops = [
+        [0.0, [31, 81, 51]],
+        [0.25, [60, 124, 65]],
+        [0.5, [122, 163, 77]],
+        [0.72, [184, 179, 100]],
+        [0.88, [181, 141, 99]],
+        [1.0, [216, 207, 196]],
+      ];
+      const clamped = Math.max(0, Math.min(1, t));
+      for (let i = 0; i < stops.length - 1; i++) {
+        const [t0, c0] = stops[i];
+        const [t1, c1] = stops[i + 1];
+        if (clamped <= t1) {
+          const f = (clamped - t0) / (t1 - t0);
+          return [
+            Math.round(c0[0] + (c1[0] - c0[0]) * f),
+            Math.round(c0[1] + (c1[1] - c0[1]) * f),
+            Math.round(c0[2] + (c1[2] - c0[2]) * f),
+          ];
+        }
+      }
+      return stops[stops.length - 1][1];
+    }
+
+    function buildElevationImage() {
+      const off = document.createElement('canvas');
+      off.width = elev.cols;
+      off.height = elev.rows;
+      const octx = off.getContext('2d');
+      const img = octx.createImageData(elev.cols, elev.rows);
+      const span = Math.max(1, elev.maxElevation - elev.minElevation);
+
+      for (let r = 0; r < elev.rows; r++) {
+        for (let c = 0; c < elev.cols; c++) {
+          const h = elev.grid[r * elev.cols + c];
+          const [R, G, B] = elevColor((h - elev.minElevation) / span);
+          const hL = elev.grid[r * elev.cols + Math.max(0, c - 1)];
+          const hR = elev.grid[r * elev.cols + Math.min(elev.cols - 1, c + 1)];
+          const hU = elev.grid[Math.max(0, r - 1) * elev.cols + c];
+          const hD = elev.grid[Math.min(elev.rows - 1, r + 1) * elev.cols + c];
+          const dzdx = (hR - hL) / (2 * elev.stepX);
+          const dzdy = (hD - hU) / (2 * elev.stepZ);
+          const shade = Math.max(0.68, Math.min(1.22, 1.0 - dzdx * 0.65 - dzdy * 0.55));
+          const p = (r * elev.cols + c) * 4;
+          img.data[p] = Math.min(255, Math.round(R * shade));
+          img.data[p + 1] = Math.min(255, Math.round(G * shade));
+          img.data[p + 2] = Math.min(255, Math.round(B * shade));
+          img.data[p + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+      elevOffscreen = off;
+    }
+
+    function worldToScreen(wx, wz) {
+      return [
+        canvas.width / 2 + (wx - view.cx) * view.scale,
+        canvas.height / 2 + (wz - view.cz) * view.scale,
+      ];
+    }
+
+    function screenToWorld(sx, sy) {
+      return [
+        view.cx + (sx - canvas.width / 2) / view.scale,
+        view.cz + (sy - canvas.height / 2) / view.scale,
+      ];
+    }
+
+    function getRoadEffectiveCategory(r) {
+      return customData.roadOverrides[String(r.id)] || r.category;
+    }
+
+    function findClosestRoad(wx, wz, maxMeters = 30) {
+      let best = null;
+      let bestDist = maxMeters;
+      const allRoads = [...osm.roads, ...customData.roads];
+      for (const r of allRoads) {
+        const pts = r.points;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, z0] = pts[i];
+          const [x1, z1] = pts[i + 1];
+          const dx = x1 - x0;
+          const dz = z1 - z0;
+          const lenSq = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((wx - x0) * dx + (wz - z0) * dz) / lenSq));
+          const d = Math.hypot(wx - (x0 + t * dx), wz - (z0 + t * dz));
+          if (d < bestDist) {
+            bestDist = d;
+            best = r;
+          }
+        }
+      }
+      return best;
+    }
+
+    function updateStats() {
+      const stats = [
+        { val: `${osm.stats.buildings + customData.buildings.length}`, lbl: `Toplam Ev (+${customData.buildings.length} özel)` },
+        { val: `${customData.roads.length}`, lbl: 'Eklediğin Yol' },
+        { val: `${Object.keys(customData.roadOverrides).length}`, lbl: 'Yüzey Değişikliği' },
+        { val: `${customData.places.length}`, lbl: 'Eklediğin Oba/Yer' },
+      ];
+      document.getElementById('statsGrid').innerHTML = stats
+        .map((s) => `<div class="stat"><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`)
+        .join('');
+    }
+
+    function render() {
+      if (!osm || !elev) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const wb = elev.worldBounds;
+      const [x0, y0] = worldToScreen(wb.minX, wb.minZ);
+      const [x1, y1] = worldToScreen(wb.maxX, wb.maxZ);
+
+      // 1. Uydu veya Yükseklik altlığı
+      if (layers.sat.checked) {
+        drawSatelliteLayer();
+        if (layers.elev.checked && elevOffscreen) {
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.drawImage(elevOffscreen, x0, y0, x1 - x0, y1 - y0);
+          ctx.restore();
+        }
+      } else if (layers.elev.checked && elevOffscreen) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(elevOffscreen, x0, y0, x1 - x0, y1 - y0);
+      } else {
+        ctx.fillStyle = '#14221a';
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+
+      const allRoads = [...osm.roads, ...customData.roads];
+
+      // 2. Toprak oba yolları
+      if (layers.dirt.checked) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#c47238';
+        for (const r of allRoads) {
+          if (getRoadEffectiveCategory(r) !== 'dirt') continue;
+          ctx.lineWidth = Math.max(1.6, (r.width || 3.8) * view.scale * 0.72);
+          ctx.beginPath();
+          r.points.forEach(([px, pz], i) => {
+            const [sx, sy] = worldToScreen(px, pz);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Beton ana yollar (açık beyaz-gri + sarı orta şerit)
+      if (layers.asphalt.checked) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const r of allRoads) {
+          if (getRoadEffectiveCategory(r) !== 'asphalt') continue;
+          const lw = Math.max(3.4, (r.width || 6.4) * view.scale * 0.85);
+          ctx.strokeStyle = '#e5e7eb';
+          ctx.lineWidth = lw + 1.4;
+          ctx.beginPath();
+          r.points.forEach(([px, pz], i) => {
+            const [sx, sy] = worldToScreen(px, pz);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = Math.max(1, lw * 0.25);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3b. Çizilmekte olan taslak yol
+      if (draftRoadPts.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = activeTool === 'concreteRoad' ? '#facc15' : '#fb923c';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        draftRoadPts.forEach(([px, pz], i) => {
+          const [sx, sy] = worldToScreen(px, pz);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+        for (const [px, pz] of draftRoadPts) {
+          const [sx, sy] = worldToScreen(px, pz);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4. Binalar (OSM kırmızı, kullanıcının ekledikleri parlak yeşil-turuncu)
+      if (layers.buildings.checked) {
+        const allB = [
+          ...osm.buildings.map((b) => ({ ...b, isCustom: false })),
+          ...customData.buildings.map((b) => ({ ...b, isCustom: true })),
+        ];
+        for (const b of allB) {
+          const [sx, sy] = worldToScreen(b.x, b.z);
+          const sw = Math.max(5, (b.w || 8) * view.scale);
+          const sd = Math.max(5, (b.d || 6.5) * view.scale);
+          ctx.save();
+          ctx.translate(sx, sy);
+          ctx.rotate(b.rot || 0);
+          ctx.fillStyle = b.isCustom ? '#22c55e' : b.type === 'mosque' ? '#38bdf8' : '#ef4444';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.fillRect(-sw / 2, -sd / 2, sw, sd);
+          ctx.strokeRect(-sw / 2, -sd / 2, sw, sd);
+          ctx.restore();
+        }
+      }
+
+      // 5. İsimli yerler (OSM + kullanıcının eklediği obalar)
+      ctx.save();
+      ctx.font = '600 12.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      const allPlaces = [...osm.places, ...customData.places];
+      for (const p of allPlaces) {
+        if (!p.name) continue;
+        const [sx, sy] = worldToScreen(p.x, p.z);
+        const h = Math.round(sampleElevation(elev, p.x, p.z));
+        const label = `${p.name} (${h} m)`;
+        const tw = ctx.measureText(label).width;
+        const boxW = tw + 14;
+        const boxX = Math.max(8, Math.min(canvas.width - boxW - 8, sx - boxW / 2));
+
+        ctx.fillStyle = 'rgba(10, 18, 14, 0.86)';
+        ctx.strokeStyle = p.custom ? '#facc15' : '#4ade80';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(boxX, sy - 27, boxW, 21, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = p.custom ? '#fef08a' : '#86efac';
+        ctx.fillText(label, boxX + boxW / 2, sy - 12);
+
+        ctx.fillStyle = p.custom ? '#facc15' : '#4ade80';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function pushUndo() {
+      undoStack.push(JSON.stringify(customData));
+      if (undoStack.length > 30) undoStack.shift();
+    }
+
+    async function saveCustom() {
+      const status = document.getElementById('saveStatus');
+      status.textContent = 'Kaydediliyor...';
+      try {
+        const res = await fetch('./api/region/custom', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ regionId: region.id, ...customData }),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        status.textContent = 'Kaydedildi! "3D Oyuna Dön" deyince hepsi 3D sahnede görünecek.';
+      } catch (err) {
+        status.textContent = 'Kayıt hatası: ' + err.message;
+      }
+    }
+
+    function fitRegion() {
+      const wb = osm.worldBounds;
+      view.cx = (wb.minX + wb.maxX) / 2;
+      view.cz = (wb.minZ + wb.maxZ) / 2;
+      const sx = (canvas.width - 100) / wb.width;
+      const sz = (canvas.height - 100) / wb.height;
+      view.scale = Math.min(sx, sz);
+      render();
+    }
+
+    function focusPlace(keyword) {
+      const p = [...osm.places, ...customData.places].find(
+        (pl) => pl.name && pl.name.toLowerCase().includes(keyword)
+      );
+      if (!p) return;
+      view.cx = p.x;
+      view.cz = p.z;
+      view.scale = 0.45;
+      render();
+    }
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 2 || activeTool === 'pan') {
+        dragging = true;
+        dragStart = { x: e.clientX, y: e.clientY, cx: view.cx, cz: view.cz };
+        return;
+      }
+
+      const rect = canvas.getBoundingClientRect();
+      const [wx, wz] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+      const rx = Math.round(wx * 10) / 10;
+      const rz = Math.round(wz * 10) / 10;
+
+      if (activeTool === 'house') {
+        pushUndo();
+        customData.buildings.push({
+          id: 'custom_b_' + Date.now(),
+          x: rx,
+          z: rz,
+          w: 9.0,
+          d: 7.0,
+          rot: 0,
+          type: 'house',
+          source: 'custom',
+          chunk: getChunkCoords(rx, rz, osm.chunkSizeMeters).key,
+        });
+        updateStats();
+        render();
+        document.getElementById('saveStatus').textContent = 'Ev eklendi — kaydetmeyi unutma!';
+      } else if (activeTool === 'place') {
+        const name = window.prompt('Oba veya yer adını yaz (ör: Kefli Obası):', 'Kefli Obası');
+        if (name && name.trim()) {
+          pushUndo();
+          const ll = worldToLatLon(rx, rz, osm.worldOrigin);
+          customData.places.push({
+            id: 'custom_p_' + Date.now(),
+            name: name.trim(),
+            kind: 'oba',
+            custom: true,
+            lat: Number(ll.lat.toFixed(5)),
+            lon: Number(ll.lon.toFixed(5)),
+            x: rx,
+            z: rz,
+            chunk: getChunkCoords(rx, rz, osm.chunkSizeMeters).key,
+          });
+          updateStats();
+          render();
+          document.getElementById('saveStatus').textContent = `"${name.trim()}" eklendi — kaydetmeyi unutma!`;
+        }
+      } else if (activeTool === 'toggleRoad') {
+        const hit = findClosestRoad(wx, wz, Math.max(20, 14 / view.scale));
+        if (!hit) {
+          document.getElementById('saveStatus').textContent = 'Bir yolun üstüne biraz daha yakın tıkla.';
+          return;
+        }
+        pushUndo();
+        const cur = getRoadEffectiveCategory(hit);
+        const next = cur === 'asphalt' ? 'dirt' : 'asphalt';
+        customData.roadOverrides[String(hit.id)] = next;
+        updateStats();
+        render();
+        document.getElementById('saveStatus').textContent =
+          next === 'asphalt' ? 'Yol BETON yapıldı!' : 'Yol TOPRAK yapıldı!';
+      } else if (activeTool === 'dirtRoad' || activeTool === 'concreteRoad') {
+        draftRoadPts.push([rx, rz]);
+        render();
+      }
+    });
+
+    window.addEventListener('mouseup', () => (dragging = false));
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (dragging) {
+        view.cx = dragStart.cx - (e.clientX - dragStart.x) / view.scale;
+        view.cz = dragStart.cz - (e.clientY - dragStart.y) / view.scale;
+        render();
+      }
+
+      if (osm && elev && sx >= 0 && sy >= 0 && sx <= canvas.width && sy <= canvas.height) {
+        const [wx, wz] = screenToWorld(sx, sy);
+        const ll = worldToLatLon(wx, wz, osm.worldOrigin);
+        const ck = getChunkCoords(wx, wz, osm.chunkSizeMeters);
+        const inB =
+          wx >= elev.worldBounds.minX &&
+          wx <= elev.worldBounds.maxX &&
+          wz >= elev.worldBounds.minZ &&
+          wz <= elev.worldBounds.maxZ;
+        const alt = inB ? `${Math.round(sampleElevation(elev, wx, wz))} m` : 'Dışarıda';
+        document.getElementById('hoverInfo').innerHTML =
+          `Rakım : <b>${alt}</b><br>Koord : ${ll.lat.toFixed(5)}°N, ${ll.lon.toFixed(5)}°E<br>Chunk : ${ck.key}`;
+      }
+    });
+
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const [bx, bz] = screenToWorld(sx, sy);
+        const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+        view.scale = Math.max(0.03, Math.min(3.5, view.scale * factor));
+        const [ax, az] = screenToWorld(sx, sy);
+        view.cx += bx - ax;
+        view.cz += bz - az;
+        render();
+      },
+      { passive: false }
+    );
+
+    document.getElementById('toolPan').onclick = () => setTool('pan');
+    document.getElementById('toolHouse').onclick = () => setTool('house');
+    document.getElementById('toolPlace').onclick = () => setTool('place');
+    document.getElementById('toolToggleRoad').onclick = () => setTool('toggleRoad');
+    document.getElementById('toolDirtRoad').onclick = () => setTool('dirtRoad');
+    document.getElementById('toolConcreteRoad').onclick = () => setTool('concreteRoad');
+
+    document.getElementById('btnFinishRoad').onclick = () => {
+      if (draftRoadPts.length < 2) {
+        document.getElementById('saveStatus').textContent = 'En az 2 nokta tıkla.';
+        return;
+      }
+      pushUndo();
+      const cat = activeTool === 'concreteRoad' ? 'asphalt' : 'dirt';
+      customData.roads.push({
+        id: 'custom_r_' + Date.now(),
+        category: cat,
+        hw: cat === 'asphalt' ? 'unclassified' : 'residential',
+        width: cat === 'asphalt' ? 6.2 : 3.8,
+        points: draftRoadPts.slice(),
+        chunks: [...new Set(draftRoadPts.map(([x, z]) => getChunkCoords(x, z, osm.chunkSizeMeters).key))],
+      });
+      draftRoadPts = [];
+      updateStats();
+      render();
+      document.getElementById('saveStatus').textContent = 'Yeni yol eklendi — kaydetmeyi unutma!';
+    };
+
+    document.getElementById('btnCancelRoad').onclick = () => {
+      draftRoadPts = [];
+      render();
+    };
+
+    document.getElementById('btnUndo').onclick = () => {
+      if (undoStack.length === 0) return;
+      customData = JSON.parse(undoStack.pop());
+      updateStats();
+      render();
+      document.getElementById('saveStatus').textContent = 'Son işlem geri alındı.';
+    };
+
+    document.getElementById('btnSaveCustom').onclick = saveCustom;
+
+    Object.values(layers).forEach((el) => el.addEventListener('change', render));
+    document.getElementById('btnReset').onclick = fitRegion;
+    document.getElementById('btnErikbeli').onclick = () => focusPlace('erikbeli');
+    document.getElementById('btnKadirga').onclick = () => focusPlace('kadırga');
+    window.addEventListener('resize', () => {
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+      if (osm) render();
+    });
+
+    async function init() {
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+      catalog = await (await fetch('./data/regions.json')).json();
+      region = catalog.regions.find((r) => r.id === catalog.defaultRegion);
+      document.getElementById('regionTitle').textContent = region.name;
+
+      const [osmRes, elevRes] = await Promise.all([
+        fetch(`./data/regions/${region.id}/osm.json`),
+        fetch(`./data/regions/${region.id}/elevation.json`),
+      ]);
+      osm = await osmRes.json();
+      elev = await elevRes.json();
+
+      try {
+        const cres = await fetch(`./data/regions/${region.id}/custom.json`, { cache: 'no-store' });
+        if (cres.ok) {
+          const loaded = await cres.json();
+          customData = {
+            roadOverrides: loaded.roadOverrides || {},
+            roads: loaded.roads || [],
+            buildings: loaded.buildings || [],
+            places: loaded.places || [],
+          };
+        }
+      } catch {}
+
+      updateStats();
+      buildElevationImage();
+      fitRegion();
+    }
+
+    init().catch((err) => {
+      document.getElementById('regionTitle').textContent = 'Hata: ' + err.message;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+{
+  "project": "Trabzon Yayla Sürüş",
+  "worldOrigin": {
+    "name": "Erikbeli Yaylası",
+    "lat": 40.7380,
+    "lon": 39.2235
+  },
+  "chunkSizeMeters": 2000,
+  "defaultRegion": "erikbeli-kadirga",
+  "regions": [
+    {
+      "id": "erikbeli-kadirga",
+      "name": "Erikbeli - Kadırga Yayla Hattı",
+      "description": "İlk prototip bölgesi: Erikbeli Yaylası (1615 m) ile Kadırga Yaylası (2268 m) arasındaki asfalt ana yol, oba yolları ve yayla yerleşimleri.",
+      "status": "active",
+      "bounds": {
+        "south": 40.710,
+        "west": 39.210,
+        "north": 40.750,
+        "east": 39.348
+      },
+      "elevationStepMeters": 30,
+      "spawnPoint": {
+        "name": "Erikbeli Yaylası",
+        "lat": 40.7380,
+        "lon": 39.2235
+      },
+      "keyPoints": [
+        {
+          "name": "Erikbeli Merkez (Cami/Lokanta)",
+          "lat": 40.73800,
+          "lon": 39.22346,
+          "spawnPose": { "x": -21.7, "z": -45.3, "yaw": 0.08 }
+        },
+        {
+          "name": "Erikbeli — Tonya / Acısu Ayrımı",
+          "lat": 40.73880,
+          "lon": 39.22303,
+          "spawnPose": { "x": -39.0, "z": -87.4, "yaw": 0.55 }
+        },
+        {
+          "name": "Erikbeli Jandarma Karakolu",
+          "lat": 40.74220,
+          "lon": 39.21940,
+          "spawnPose": { "x": -277.1, "z": -448.2, "yaw": -2.28 }
+        },
+        {
+          "name": "Foleya Mountain Resort",
+          "lat": 40.74435,
+          "lon": 39.22030,
+          "spawnPose": { "x": -294.0, "z": -664.0, "yaw": 1.15 }
+        },
+        {
+          "name": "Kefli Obası",
+          "lat": 40.72675,
+          "lon": 39.26530,
+          "spawnPose": { "x": 3542, "z": 1252, "yaw": 1.22 }
+        },
+        {
+          "name": "Kefli — Evimiz",
+          "lat": 40.72515,
+          "lon": 39.26653,
+          "spawnPose": { "x": 3630, "z": 1427, "yaw": -1.10 }
+        },
+        {
+          "name": "Kadırga Yaylası",
+          "lat": 40.72207,
+          "lon": 39.33357,
+          "spawnPose": { "x": 9278, "z": 1739, "yaw": 1.42 }
+        },
+        {
+          "name": "Kadırga Üstü Açık Camii",
+          "lat": 40.72216,
+          "lon": 39.33118,
+          "spawnPose": { "x": 9129, "z": 1706, "yaw": -0.78 }
+        }
+      ]
+    },
+    {
+      "id": "tonya-erikbeli",
+      "name": "Tonya - Erikbeli Hattı",
+      "description": "Faz 4 genişletme bölgesi: Tonya ilçe merkezinden (735 m) Erikbeli Yaylası'na (1615 m) tırmanış.",
+      "status": "planned",
+      "bounds": {
+        "south": 40.748,
+        "west": 39.205,
+        "north": 40.895,
+        "east": 39.310
+      },
+      "elevationStepMeters": 130,
+      "spawnPoint": {
+        "name": "Tonya Merkez",
+        "lat": 40.88635,
+        "lon": 39.29081
+      }
+    },
+    {
+      "id": "besikduzu-tonya",
+      "name": "Beşikdüzü - Tonya Hattı",
+      "description": "Faz 4 genişletme bölgesi: Karadeniz sahilinden (Beşikdüzü) Tonya'ya uzanan vadi yolu.",
+      "status": "planned",
+      "bounds": {
+        "south": 40.892,
+        "west": 39.210,
+        "north": 41.062,
+        "east": 39.310
+      },
+      "elevationStepMeters": 140,
+      "spawnPoint": {
+        "name": "Beşikdüzü",
+        "lat": 41.05273,
+        "lon": 39.22804
+      }
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "updatedAt": "2026-12-28T15:19:59.209Z",
+  "roadOverrides": {
+    "1052288693": "dirt",
+    "1055532303": "delete",
+    "1055532307": "delete",
+    "1055532308": "dirt",
+    "1055533239": "delete"
+  },
+  "roads": [],
+  "buildings": [
+    {
+      "id": "kefli_viraj_1",
+      "x": 3884.5,
+      "z": 1521,
+      "w": 7.4,
+      "d": 6,
+      "rot": 0.65,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kefli_viraj_2",
+      "x": 3871.5,
+      "z": 1495.5,
+      "w": 6.4,
+      "d": 5.4,
+      "rot": 0.35,
+      "type": "house",
+      "roofStyle": "metal",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kefli_viraj_3",
+      "x": 3844.5,
+      "z": 1441.5,
+      "w": 6.8,
+      "d": 5.4,
+      "rot": 0.15,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kefli_viraj_4",
+      "x": 3892,
+      "z": 1369.5,
+      "w": 10.6,
+      "d": 6.8,
+      "rot": 0.25,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kefli_lower_1",
+      "x": 3931.5,
+      "z": 1598.5,
+      "w": 8.6,
+      "d": 6.8,
+      "rot": 0.85,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_1",
+      "x": -46.2,
+      "z": -15.5,
+      "w": 10.4,
+      "d": 7.4,
+      "rot": 1.45,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_2",
+      "x": -48.5,
+      "z": 8.5,
+      "w": 9.2,
+      "d": 7,
+      "rot": 1.45,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_3",
+      "x": 14,
+      "z": -14,
+      "w": 8.6,
+      "d": 6.6,
+      "rot": 1.55,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_4",
+      "x": -10,
+      "z": -2,
+      "w": 8.2,
+      "d": 6.4,
+      "rot": 1.48,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_5",
+      "x": -15.5,
+      "z": 34.5,
+      "w": 8.6,
+      "d": 6.6,
+      "rot": 1.5,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_6",
+      "x": -7.5,
+      "z": -55,
+      "w": 8,
+      "d": 6.2,
+      "rot": 0.45,
+      "type": "house",
+      "roofStyle": "metal",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_7",
+      "x": -164,
+      "z": -18,
+      "w": 9,
+      "d": 7.2,
+      "rot": 0.1,
+      "type": "house",
+      "roofStyle": "metal",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_8",
+      "x": -68,
+      "z": 176,
+      "w": 9.2,
+      "d": 7.2,
+      "rot": 0.35,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "erik_sat_9",
+      "x": -95,
+      "z": 162,
+      "w": 8,
+      "d": 6.4,
+      "rot": 0.42,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kadirga_sat_1",
+      "x": 9148,
+      "z": 1590,
+      "w": 8.4,
+      "d": 6.8,
+      "rot": 0.3,
+      "type": "house",
+      "roofStyle": "metal",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kadirga_sat_2",
+      "x": 9214,
+      "z": 1456,
+      "w": 7.8,
+      "d": 6.4,
+      "rot": 0.25,
+      "type": "house",
+      "roofStyle": "metal",
+      "source": "satellite_verified"
+    },
+    {
+      "id": "kadirga_sat_3",
+      "x": 9314,
+      "z": 1608,
+      "w": 8.6,
+      "d": 6.8,
+      "rot": 0.15,
+      "type": "house",
+      "roofStyle": "tile",
+      "source": "satellite_verified"
+    }
+  ],
+  "places": [
+    {
+      "id": "custom_p_kefli_obasi",
+      "name": "Kefli Obası",
+      "kind": "oba",
+      "custom": true,
+      "lat": 40.72518,
+      "lon": 39.26866,
+      "x": 3808.8,
+      "z": 1427.4,
+      "chunk": "1_0"
+    },
+    {
+      "id": "custom_p_erikbeli_jandarma",
+      "name": "Erikbeli Jandarma Karakolu",
+      "kind": "poi",
+      "custom": true,
+      "lat": 40.7422,
+      "lon": 39.2194,
+      "x": -346,
+      "z": -468,
+      "chunk": "-1_-1"
+    }
+  ]
+}
