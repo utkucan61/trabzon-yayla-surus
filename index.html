@@ -12,6 +12,7 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #0f1713;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -19,13 +20,17 @@
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      touch-action: none;
+    }
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
     }
     #gameCanvasHost {
       position: fixed;
       inset: 0;
+      touch-action: none;
     }
-    canvas { display: block; }
+    canvas { display: block; touch-action: none; }
 
     /* Yükleme Ekranı */
     #loadingOverlay {
@@ -658,7 +663,32 @@
       background: rgba(148, 163, 184, 0.2);
       color: #cbd5e1;
     }
+    #convoyPanel, #yaylaPanel, #controlsPanel, #cameraPanel {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    #convoyPanel > *, #yaylaPanel > *, #controlsPanel > *, #cameraPanel > * {
+      flex-shrink: 0;
+    }
+    #convoyPanel *, #yaylaPanel *, #controlsPanel *, #cameraPanel * {
+      touch-action: pan-y;
+    }
+    #convoyPanel input[type="range"],
+    #yaylaPanel input[type="range"],
+    #controlsPanel input[type="range"],
+    #cameraPanel input[type="range"] {
+      touch-action: pan-x;
+    }
     .convoy-header {
+      position: sticky;
+      top: -14px;
+      z-index: 4;
+      background: rgba(13, 24, 19, 0.96);
+      margin: -14px -15px 0;
+      padding: 12px 15px 10px;
+      border-bottom: 1px solid rgba(187, 247, 208, 0.14);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1416,10 +1446,23 @@
     body.mobile-ui-active #yaylaPanel,
     body.mobile-ui-active #controlsPanel,
     body.mobile-ui-active #cameraPanel {
-      top: 10px;
-      max-height: calc(100vh - 20px);
-      width: min(350px, calc(100vw - 24px));
-      z-index: 35;
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      width: min(440px, calc(100vw - 24px));
+      padding: 12px 14px 28px;
+      background: rgba(11, 22, 17, 0.95);
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y !important;
+      z-index: 42;
+    }
+    body.mobile-ui-active .convoy-header {
+      top: -12px;
+      margin: -12px -14px 0;
+      padding: 10px 14px 9px;
     }
     @media (max-height: 430px) {
       .mob-pedal { height: 124px; width: 58px; }
@@ -1657,6 +1700,37 @@
       <input id="convoyNameInput" class="convoy-input" type="text" maxlength="16" placeholder="Adını yaz..." />
     </div>
 
+    <div id="convoyStatus" data-state="disconnected">Çevrimdışı (Tek Kişilik)</div>
+    <div id="convoyError"></div>
+
+    <!-- Oda yokken (mobilde kaydırmadan anında görünsün diye en üstte!) -->
+    <div id="convoyIdleSection">
+      <div class="convoy-join-row">
+        <input id="convoyCodeInput" class="convoy-input" type="text" maxlength="8" placeholder="ODA KODU" />
+        <button id="btnJoinRoom" class="convoy-btn-primary" style="padding:8px 18px;white-space:nowrap;">Katıl</button>
+      </div>
+      <button id="btnCreateRoom" class="convoy-btn-sec" style="padding:8px 12px;">Yeni Oda Kur (Kod &amp; Link Oluştur)</button>
+    </div>
+
+    <!-- Oda aktifken -->
+    <div id="convoyActiveSection">
+      <div class="room-code-box">
+        <div>
+          <div style="font-size:10.5px;color:#9eb7a9;">ODA KODU</div>
+          <div id="activeRoomCode">----</div>
+        </div>
+        <button id="btnCopyRoomCode" class="convoy-btn-sec">Kodu Kopyala</button>
+      </div>
+      <div class="convoy-actions-row">
+        <button id="btnCopyInviteLink" class="convoy-btn-primary">Davet Linkini Kopyala</button>
+      </div>
+      <div id="convoyDriverList"></div>
+      <div class="convoy-actions-row">
+        <button id="btnRegroupConvoy" class="convoy-btn-sec">Oda Sahibinin Yanına Gel</button>
+        <button id="btnLeaveRoom" class="convoy-btn-danger">Odadan Ayrıl</button>
+      </div>
+    </div>
+
     <div class="convoy-field">
       <label for="convoyPlateInput">Özel Plakan (Online Görünür)</label>
       <input id="convoyPlateInput" class="convoy-input" type="text" maxlength="12" placeholder="61 UTK 61" style="text-transform:uppercase;letter-spacing:1.5px;font-family:Consolas,monospace;font-weight:700;" />
@@ -1681,37 +1755,6 @@
         <button type="button" class="quick-chat-btn" data-quick-chat="Yavaş!">Yavaş!</button>
         <button type="button" class="quick-chat-btn" data-quick-chat="Kefli'ye!">Kefli'ye!</button>
         <button type="button" class="quick-chat-btn" data-quick-chat="Kadırga'ya!">Kadırga'ya!</button>
-      </div>
-    </div>
-
-    <div id="convoyStatus" data-state="disconnected">Çevrimdışı (Tek Kişilik)</div>
-    <div id="convoyError"></div>
-
-    <!-- Oda yokken -->
-    <div id="convoyIdleSection">
-      <button id="btnCreateRoom" class="convoy-btn-primary">Oda Kur (Kod &amp; Link Oluştur)</button>
-      <div class="convoy-join-row">
-        <input id="convoyCodeInput" class="convoy-input" type="text" maxlength="8" placeholder="ODA KODU" />
-        <button id="btnJoinRoom" class="convoy-btn-sec">Katıl</button>
-      </div>
-    </div>
-
-    <!-- Oda aktifken -->
-    <div id="convoyActiveSection">
-      <div class="room-code-box">
-        <div>
-          <div style="font-size:10.5px;color:#9eb7a9;">ODA KODU</div>
-          <div id="activeRoomCode">----</div>
-        </div>
-        <button id="btnCopyRoomCode" class="convoy-btn-sec">Kodu Kopyala</button>
-      </div>
-      <div class="convoy-actions-row">
-        <button id="btnCopyInviteLink" class="convoy-btn-primary">Davet Linkini Kopyala</button>
-      </div>
-      <div id="convoyDriverList"></div>
-      <div class="convoy-actions-row">
-        <button id="btnRegroupConvoy" class="convoy-btn-sec">Oda Sahibinin Yanına Gel</button>
-        <button id="btnLeaveRoom" class="convoy-btn-danger">Odadan Ayrıl</button>
       </div>
     </div>
   </div>
